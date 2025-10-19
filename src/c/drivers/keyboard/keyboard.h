@@ -86,7 +86,17 @@ enum key {
     KEY_KEYPAD_0,
     KEY_KEYPAD_DOT,
     KEY_F11,
-    KEY_F12
+    KEY_F12,
+    KEY_LEFT_ARROW,
+    KEY_RIGHT_ARROW,
+    KEY_UP_ARROW,
+    KEY_DOWN_ARROW,
+    KEY_DELETE,
+    KEY_INSERT,
+    KEY_HOME,
+    KEY_END,
+    KEY_PAGE_UP,
+    KEY_PAGE_DOWN
 };
 
 enum key_event_type {

@@ -2,7 +2,7 @@
 #include "keyboard.h"
 
 #define KEYBOARD_DATA_PORT 0x60
-#define SCANCODES_KNOWN 89
+#define SCANCODES_KNOWN 96
 
 // https://wiki.osdev.org/Keyboard#Scan_Code_Set_1
 u8 scancode_to_key[SCANCODES_KNOWN] = {
@@ -94,16 +94,27 @@ u8 scancode_to_key[SCANCODES_KNOWN] = {
     0,
     0,
     KEY_F11,
-    KEY_F12
+    KEY_F12,
 };
 
 char key_to_character[SCANCODES_KNOWN];
 
 void (*custom_key_handler)(struct keyboard_event event) = 0;
 
+// Extended key handling
+static u8 extended_key = 0;
+static u8 extended_scancode = 0;
+
 /* Handles the keyboard interrupt */
 void keyboard_handler(__attribute__((unused)) u32 interrupt) {
     const u8 scancode = in(KEYBOARD_DATA_PORT);
+    
+    // Check for extended key prefix (0xE0)
+    if (scancode == 0xE0) {
+        extended_key = 1;
+        return;
+    }
+    
     if (custom_key_handler != 0) {
         // 0x80 bit says it's released, otherwise it's pressed
         enum key_event_type event_type;
@@ -115,13 +126,30 @@ void keyboard_handler(__attribute__((unused)) u32 interrupt) {
 
         // cut the event bit (allows to use a single table for keys)
         const u8 bare_scancode = scancode & (0x80 - 1);
-        if (bare_scancode < SCANCODES_KNOWN) {
-            struct keyboard_event event;
-            event.type = event_type;
-            event.key  = scancode_to_key[bare_scancode];
-            event.key_character = key_to_character[event.key];
-            custom_key_handler(event);
+        
+        struct keyboard_event event;
+        event.type = event_type;
+        
+        if (extended_key) {
+            extended_key = 0;
+            switch (bare_scancode) {
+                case 0x4B: event.key = KEY_LEFT_ARROW; break;
+                case 0x4D: event.key = KEY_RIGHT_ARROW; break;
+                case 0x48: event.key = KEY_UP_ARROW; break;
+                case 0x50: event.key = KEY_DOWN_ARROW; break;
+                case 0x53: event.key = KEY_DELETE; break;
+                default: return;
+            }
+        } else {
+            if (bare_scancode < SCANCODES_KNOWN) {
+                event.key = scancode_to_key[bare_scancode];
+            } else {
+                return; 
+            }
         }
+        
+        event.key_character = key_to_character[event.key];
+        custom_key_handler(event);
     }
 }
 

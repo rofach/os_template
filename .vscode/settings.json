@@ -1,0 +1,8 @@
+{
+    "files.associations": {
+        "screen.h": "c",
+        "cursor.h": "c",
+        "keyboard.h": "c",
+        "file_editor.h": "c"
+    }
+}
